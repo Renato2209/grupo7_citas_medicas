@@ -1,31 +1,22 @@
 namespace CitasMedicas.Api.Models;
 
+/// <summary>Entidad que representa una cita. No contiene lógica de negocio: esa vive en CitaService.</summary>
 public class Cita
 {
     public int Id { get; }
-    public int PacienteId { get; private set; }
-    public int MedicoId { get; private set; }
-    public DateTime FechaHora { get; private set; }
-    public string Motivo { get; private set; }
-    public EstadoCita Estado { get; private set; }
+    public Paciente Paciente { get; }
+    public Medico Medico { get; set; }
+    public DateTime FechaHora { get; set; }
+    public string Motivo { get; set; }
+    public EstadoCita Estado { get; set; }
 
-    public Cita(int id, int pacienteId, int medicoId, DateTime fechaHora, string motivo)
+    public Cita(int id, Paciente paciente, Medico medico, DateTime fechaHora, string motivo)
     {
         Id = id;
-        PacienteId = pacienteId;
-        MedicoId = medicoId;
+        Paciente = paciente;
+        Medico = medico;
         FechaHora = fechaHora;
         Motivo = motivo;
         Estado = EstadoCita.Pendiente;
     }
-
-    public void Actualizar(int medicoId, DateTime fechaHora, string motivo, EstadoCita estado)
-    {
-        MedicoId = medicoId;
-        FechaHora = fechaHora;
-        Motivo = motivo;
-        Estado = estado;
-    }
-
-    public void Cancelar() => Estado = EstadoCita.Cancelada;
 }

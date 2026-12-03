@@ -11,22 +11,6 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// Respuesta uniforme para errores de validación (anotaciones) -> HTTP 400
-builder.Services.Configure<ApiBehaviorOptions>(options =>
-{
-    options.InvalidModelStateResponseFactory = context =>
-    {
-        var problem = new ValidationProblemDetails(context.ModelState)
-        {
-            Status = StatusCodes.Status400BadRequest,
-            Title = "Datos de entrada inválidos",
-            Detail = "Revise los campos indicados en 'errors'.",
-            Instance = context.HttpContext.Request.Path
-        };
-        return new BadRequestObjectResult(problem) { ContentTypes = { "application/problem+json" } };
-    };
-});
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -36,7 +20,8 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // Singleton: los datos en memoria deben vivir mientras corre la aplicación
-builder.Services.AddSingleton<ICatalogoService, CatalogoService>();
+builder.Services.AddSingleton<IMedicoService, MedicoService>();
+builder.Services.AddSingleton<IPacienteService, PacienteService>();
 builder.Services.AddSingleton<ICitaService, CitaService>();
 
 // Manejo de excepciones centralizado
@@ -49,5 +34,8 @@ app.UseExceptionHandler();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapControllers();
+
+// La raíz (http://localhost:5080) redirige a la documentación interactiva
+app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
 app.Run();

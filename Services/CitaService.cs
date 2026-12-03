@@ -9,19 +9,24 @@ public class CitaService : ICitaService
 {
     private static readonly TimeSpan DuracionCita = TimeSpan.FromMinutes(30);
 
-    private readonly ICatalogoService _catalogo;
+    private readonly IMedicoService _medicos;
+    private readonly IPacienteService _pacientes;
     private readonly List<Cita> _citas = new();
     private int _siguienteId = 1;
     private readonly object _lock = new(); // la API atiende peticiones en paralelo
 
-    public CitaService(ICatalogoService catalogo) => _catalogo = catalogo;
+    public CitaService(IMedicoService medicos, IPacienteService pacientes)
+    {
+        _medicos = medicos;
+        _pacientes = pacientes;
+    }
 
     public IEnumerable<CitaResponseDto> ObtenerTodas(int? medicoId, DateTime? fecha)
     {
         lock (_lock)
         {
             return _citas
-                .Where(c => medicoId is null || c.MedicoId == medicoId)
+                .Where(c => medicoId is null || c.Medico.Id == medicoId)
                 .Where(c => fecha is null || c.FechaHora.Date == fecha.Value.Date)
                 .OrderBy(c => c.FechaHora)
                 .Select(Mapear)
@@ -31,17 +36,17 @@ public class CitaService : ICitaService
 
     public IEnumerable<CitaResponseDto> ObtenerPorMedico(int medicoId)
     {
-        _catalogo.ObtenerMedico(medicoId); // lanza 404 si el médico no existe
+        _medicos.ObtenerPorId(medicoId); // lanza 404 si el médico no existe
         return ObtenerTodas(medicoId, null);
     }
 
     public IEnumerable<CitaResponseDto> ObtenerPorPaciente(int pacienteId)
     {
-        _catalogo.ObtenerPaciente(pacienteId); // lanza 404 si el paciente no existe
+        _pacientes.ObtenerPorId(pacienteId); // lanza 404 si el paciente no existe
         lock (_lock)
         {
             return _citas
-                .Where(c => c.PacienteId == pacienteId)
+                .Where(c => c.Paciente.Id == pacienteId)
                 .OrderBy(c => c.FechaHora)
                 .Select(Mapear)
                 .ToList();
@@ -57,11 +62,11 @@ public class CitaService : ICitaService
     {
         lock (_lock)
         {
-            _catalogo.ObtenerPaciente(dto.PacienteId);
-            _catalogo.ObtenerMedico(dto.MedicoId);
-            ValidarDisponibilidad(dto.MedicoId, dto.FechaHora!.Value, null);
+            var paciente = _pacientes.ObtenerPorId(dto.PacienteId);
+            var medico = _medicos.ObtenerPorId(dto.MedicoId);
+            ValidarDisponibilidad(medico.Id, dto.FechaHora!.Value, null);
 
-            var cita = new Cita(_siguienteId++, dto.PacienteId, dto.MedicoId, dto.FechaHora.Value, dto.Motivo.Trim());
+            var cita = new Cita(_siguienteId++, paciente, medico, dto.FechaHora.Value, dto.Motivo.Trim());
             _citas.Add(cita);
             return Mapear(cita);
         }
@@ -73,14 +78,18 @@ public class CitaService : ICitaService
         {
             var cita = BuscarCita(id);
 
-            if (cita.Estado is EstadoCita.Atendida or EstadoCita.Cancelada)
-                throw new BusinessRuleException($"No se puede modificar una cita en estado {cita.Estado}.");
+            Guard.ReglaDeNegocio(
+                cita.Estado is not (EstadoCita.Atendida or EstadoCita.Cancelada),
+                $"No se puede modificar una cita en estado {cita.Estado}.");
 
-            _catalogo.ObtenerMedico(dto.MedicoId);
+            var medico = _medicos.ObtenerPorId(dto.MedicoId);
             if (dto.Estado != EstadoCita.Cancelada)
-                ValidarDisponibilidad(dto.MedicoId, dto.FechaHora!.Value, id);
+                ValidarDisponibilidad(medico.Id, dto.FechaHora!.Value, id);
 
-            cita.Actualizar(dto.MedicoId, dto.FechaHora!.Value, dto.Motivo.Trim(), dto.Estado);
+            cita.Medico = medico;
+            cita.FechaHora = dto.FechaHora!.Value;
+            cita.Motivo = dto.Motivo.Trim();
+            cita.Estado = dto.Estado;
             return Mapear(cita);
         }
     }
@@ -91,12 +100,10 @@ public class CitaService : ICitaService
         {
             var cita = BuscarCita(id);
 
-            if (cita.Estado == EstadoCita.Atendida)
-                throw new BusinessRuleException("No se puede cancelar una cita que ya fue atendida.");
-            if (cita.Estado == EstadoCita.Cancelada)
-                throw new BusinessRuleException("La cita ya se encuentra cancelada.");
+            Guard.ReglaDeNegocio(cita.Estado != EstadoCita.Atendida, "No se puede cancelar una cita que ya fue atendida.");
+            Guard.ReglaDeNegocio(cita.Estado != EstadoCita.Cancelada, "La cita ya se encuentra cancelada.");
 
-            cita.Cancelar();
+            cita.Estado = EstadoCita.Cancelada;
             return Mapear(cita);
         }
     }
@@ -109,33 +116,29 @@ public class CitaService : ICitaService
     // ---------- helpers privados ----------
 
     private Cita BuscarCita(int id) =>
-        _citas.FirstOrDefault(c => c.Id == id)
-        ?? throw new NotFoundException($"No existe una cita con id {id}.");
+        Guard.Existe(_citas.FirstOrDefault(c => c.Id == id), $"No existe una cita con id {id}.");
 
     private void ValidarDisponibilidad(int medicoId, DateTime fechaHora, int? ignorarCitaId)
     {
         bool ocupado = _citas.Any(c =>
             c.Id != ignorarCitaId &&
-            c.MedicoId == medicoId &&
+            c.Medico.Id == medicoId &&
             c.Estado != EstadoCita.Cancelada &&
             Math.Abs((c.FechaHora - fechaHora).TotalMinutes) < DuracionCita.TotalMinutes);
 
-        if (ocupado)
-            throw new ConflictException($"El médico {medicoId} ya tiene una cita en ese horario.");
+        Guard.SinConflicto(!ocupado, $"El médico {medicoId} ya tiene una cita en ese horario.");
     }
 
-    private CitaResponseDto Mapear(Cita c)
+    private static CitaResponseDto Mapear(Cita c)
     {
-        var paciente = _catalogo.ObtenerPaciente(c.PacienteId);
-        var medico = _catalogo.ObtenerMedico(c.MedicoId);
         return new CitaResponseDto
         {
             Id = c.Id,
-            PacienteId = paciente.Id,
-            Paciente = paciente.Nombre,
-            MedicoId = medico.Id,
-            Medico = medico.Nombre,
-            Especialidad = medico.Especialidad,
+            PacienteId = c.Paciente.Id,
+            Paciente = c.Paciente.Nombre,
+            MedicoId = c.Medico.Id,
+            Medico = c.Medico.Nombre,
+            Especialidad = c.Medico.Especialidad,
             FechaHora = c.FechaHora,
             Motivo = c.Motivo,
             Estado = c.Estado.ToString()

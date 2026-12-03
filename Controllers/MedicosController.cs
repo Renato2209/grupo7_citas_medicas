@@ -8,15 +8,14 @@ namespace CitasMedicas.Api.Controllers;
 /// <summary>Consulta de médicos (datos de prueba) y de su agenda de citas.</summary>
 [ApiController]
 [Route("api/[controller]")]
-[Produces("application/json")]
 public class MedicosController : ControllerBase
 {
-    private readonly ICatalogoService _catalogo;
+    private readonly IMedicoService _medicos;
     private readonly ICitaService _citas;
 
-    public MedicosController(ICatalogoService catalogo, ICitaService citas)
+    public MedicosController(IMedicoService medicos, ICitaService citas)
     {
-        _catalogo = catalogo;
+        _medicos = medicos;
         _citas = citas;
     }
 
@@ -24,7 +23,7 @@ public class MedicosController : ControllerBase
     /// <response code="200">Lista de médicos.</response>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<Medico>), StatusCodes.Status200OK)]
-    public ActionResult<IEnumerable<Medico>> Listar() => Ok(_catalogo.ObtenerMedicos());
+    public ActionResult<IEnumerable<Medico>> Listar() => Ok(_medicos.ObtenerTodos());
 
     /// <summary>Obtiene un médico por su id.</summary>
     /// <response code="200">Médico encontrado.</response>
@@ -32,7 +31,7 @@ public class MedicosController : ControllerBase
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(Medico), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public ActionResult<Medico> ObtenerPorId(int id) => Ok(_catalogo.ObtenerMedico(id));
+    public ActionResult<Medico> ObtenerPorId(int id) => Ok(_medicos.ObtenerPorId(id));
 
     /// <summary>Lista las citas de un médico (ordenadas por fecha).</summary>
     /// <response code="200">Agenda del médico (puede estar vacía).</response>

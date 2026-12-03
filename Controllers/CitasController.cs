@@ -7,7 +7,6 @@ namespace CitasMedicas.Api.Controllers;
 /// <summary>Gestión de citas médicas (CRUD y cancelación).</summary>
 [ApiController]
 [Route("api/[controller]")]
-[Produces("application/json")]
 public class CitasController : ControllerBase
 {
     private readonly ICitaService _service;
