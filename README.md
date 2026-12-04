@@ -10,7 +10,7 @@ API RESTful desarrollada con **C# y .NET 10** para registrar, consultar, actuali
 | **Grupo** | Grupo 5 |
 | **Integrantes** | Arbaiza Lora Abel, Lozano Santiago Norma, Dominguez Pusari Renato, Luis Gabriel Valdez Antonio |
 | **Fecha** | Diciembre de 2026 |
-| **Repositorio** | https://github.com/Renato2209/grupo5_citas_medicas.git |
+| **Repositorio** | https://github.com/Renato2209/grupo7_citas_medicas.git |
 
 ## Problema y objetivo
 
@@ -27,7 +27,7 @@ La aplicación es académica y utiliza datos de prueba almacenados temporalmente
 ## Instalación y ejecución
 
 ```bash
-git clone https://github.com/Renato2209/grupo5_citas_medicas.git
+git clone https://github.com/Renato2209/grupo7_citas_medicas.git
 cd grupo5_citas_medicas
 dotnet run
 ```
