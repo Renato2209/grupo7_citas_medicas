@@ -7,7 +7,7 @@ API RESTful desarrollada con **C# y .NET 10** para registrar, consultar, actuali
 | **Curso** | Desarrollo de Servicios Web — Zegel |
 | **Evaluación** | Evaluación parcial |
 | **Docente** | Contreras Martinez Felix Rafael |
-| **Grupo** | Grupo 5 |
+| **Grupo** | Grupo 7 |
 | **Integrantes** | Arbaiza Lora Abel, Lozano Santiago Norma, Dominguez Pusari Renato, Luis Gabriel Valdez Antonio |
 | **Fecha** | Diciembre de 2026 |
 | **Repositorio** | https://github.com/Renato2209/grupo7_citas_medicas.git |
