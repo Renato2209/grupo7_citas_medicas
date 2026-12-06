@@ -1,3 +1,4 @@
+[README .md](https://github.com/user-attachments/files/35927806/README.md)
 # API de Gestión de Citas Médicas
 
 API RESTful desarrollada con **C# y .NET 10** para registrar, consultar, actualizar, cancelar y eliminar las citas médicas de una clínica privada. Los datos se guardan **en memoria** (`List<T>`), sin base de datos: se pierden al detener la aplicación.
@@ -28,7 +29,7 @@ La aplicación es académica y utiliza datos de prueba almacenados temporalmente
 
 ```bash
 git clone https://github.com/Renato2209/grupo7_citas_medicas.git
-cd grupo5_citas_medicas
+cd grupo7_citas_medicas
 dotnet run
 ```
 
@@ -51,7 +52,7 @@ Los modelos solo representan datos: no contienen lógica de negocio.
 ## Estructura del proyecto
 
 ```
-grupo5_citas_medicas/
+grupo7_citas_medicas/
 ├── CitasMedicas.sln          → Solución de Visual Studio
 ├── CitasMedicas.Api.csproj   → Proyecto de la API
 ├── Program.cs                → Punto de entrada: configuración y registro de dependencias
